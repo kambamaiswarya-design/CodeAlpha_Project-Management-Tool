@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Project Board</title>
+<meta name="claude:search" content="A Kanban project management board like Trello with a log in and sign up screen. Create projects, add tasks with owner, due date, priority and notes, search them, and move them between To do, In progress and Done by dragging. Shows overdue tasks and progress. Saves in your browser.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#e8edf1;--panel:#f6f8fa;--card:#fff;--ink:#16242e;--mute:#5d6f7c;--line:#cdd7de;--accent:#2a56d6;--accent-ink:#fff;--hi:#d6453d;--md:#d79a1f;--lo:#3a9a6b;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a20;--panel:#1a252d;--card:#223039;--ink:#e6edf2;--mute:#8fa3b0;--line:#33454f;--accent:#6c8cff;--accent-ink:#0d1520;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121a20;--panel:#1a252d;--card:#223039;--ink:#e6edf2;--mute:#8fa3b0;--line:#33454f;--accent:#6c8cff;--accent-ink:#0d1520;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+aside{background:var(--panel);border-right:1px solid var(--line);padding:18px 14px}
+aside h1{font-size:18px;margin:0 0 16px;font-weight:700}
+.proj{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:8px 10px;border-radius:8px;cursor:pointer}
+.proj:hover{background:var(--bg)}
+.proj.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.proj small{opacity:.7}
+.newp{display:flex;gap:6px;margin-top:12px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-width:0}
+input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.btn{font:inherit;border:0;border-radius:8px;padding:7px 12px;background:var(--accent);color:var(--accent-ink);cursor:pointer;font-weight:600}
+.ghost{background:none;color:var(--mute);border:1px solid var(--line);font-weight:400}
+.danger{background:none;color:var(--hi);border:1px solid var(--hi);font-weight:400}
+main{padding:18px 20px;min-width:0}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+.top h2{margin:0;font-size:24px;flex:1;min-width:140px}
+.prog{display:flex;align-items:center;gap:10px;margin-bottom:16px;color:var(--mute);font-size:13px}
+.meter{flex:1;max-width:320px;height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--lo)}
+.board{display:grid;grid-template-columns:repeat(3,minmax(230px,1fr));gap:14px;overflow-x:auto;align-items:start}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;min-height:200px}
+.col.over{border-color:var(--accent);background:var(--bg)}
+.col h3{margin:2px 4px 10px;font-size:15px;display:flex;justify-content:space-between}
+.col h3 span{color:var(--mute);font-weight:400}
+.card{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--lo);border-radius:8px;padding:9px 10px;margin-bottom:8px;cursor:grab}
+.card.p-high{border-left-color:var(--hi)}.card.p-med{border-left-color:var(--md)}
+.card.dragging{opacity:.4}
+.card .t{margin:0 0 4px;word-break:break-word;font-weight:600;cursor:pointer}
+.card .ds{margin:0 0 6px;color:var(--mute);font-size:13px;word-break:break-word}
+.meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px;font-size:12px;color:var(--mute)}
+.due.over{color:#fff;background:var(--hi);border-radius:99px;padding:1px 8px}
+.av{width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:inline-grid;place-items:center;font-size:11px}
+.row{display:flex;gap:4px;align-items:center}
+.sp{flex:1}
+.ic{border:1px solid var(--line);background:none;color:var(--mute);border-radius:6px;width:28px;height:26px;cursor:pointer;font:inherit}
+.ic:hover{color:var(--ink);border-color:var(--ink)}
+.add{display:flex;gap:6px;margin-top:6px}.add input{flex:1}
+.empty{color:var(--mute);font-size:13px;padding:6px 4px}
+.shade{position:fixed;inset:0;background:rgba(10,20,28,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+.shade.on{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;width:100%;max-width:440px;max-height:100%;overflow:auto}
+.modal h3{margin:0 0 12px}
+.modal label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
+.modal input,.modal select,.modal textarea{width:100%}
+.modal textarea{min-height:80px;resize:vertical}
+.acts{display:flex;gap:8px;margin-top:16px}
+@media (max-width:700px){.app{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line)}.board{grid-template-columns:repeat(3,270px)}}
+.gone{display:none!important}
+.auth{min-height:100vh;display:grid;place-items:center;padding:20px}
+.acard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px;width:100%;max-width:400px}
+.acard h1{margin:0 0 4px;font-size:26px}
+.tag{margin:0 0 18px;color:var(--mute)}
+.seg{display:flex;gap:4px;background:var(--bg);border-radius:10px;padding:4px;margin-bottom:12px}
+.seg button{flex:1;font:inherit;border:0;background:none;color:var(--ink);padding:8px;border-radius:7px;cursor:pointer}
+.seg button.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.acard label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
+.acard input{width:100%}
+.err{color:var(--hi);min-height:20px;margin:10px 0 6px;font-size:14px}
+.wide{width:100%;padding:10px}
+.demo{color:var(--mute);font-size:12px;margin:14px 0 0}
+.me{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-6px 0 14px;font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="auth" id="auth"><div class="acard">
+  <h1>Project Board</h1><p class="tag">Plan your work, track progress, finish projects.</p>
+  <div class="seg"><button id="m-login" class="on">Log in</button><button id="m-signup">Sign up</button></div>
+  <div id="nm"><label for="a-name">Your name</label><input id="a-name" autocomplete="name"></div>
+  <label for="a-email">Email</label><input id="a-email" type="email" autocomplete="email">
+  <label for="a-pw">Password</label><input id="a-pw" type="password" autocomplete="current-password">
+  <p class="err" id="a-err" role="alert"></p>
+  <button class="btn wide" id="a-go">Log in</button>
+  <p class="demo">Demo only: accounts are saved in this browser, not on a server.</p>
+</div></div>
+<div class="app gone" id="app">
+  <aside>
+    <h1>Project Board</h1>
+    <div class="me"><span id="who"></span><button class="btn ghost" id="out">Log out</button></div>
+    <div id="plist"></div>
+    <div class="newp"><input id="np" placeholder="New project name" aria-label="New project name"><button class="btn" id="npb">Add</button></div>
+  </aside>
+  <main>
+    <div class="top"><h2 id="pname"></h2><input id="q" type="search" placeholder="Search tasks" aria-label="Search tasks"><button class="btn ghost" id="delp">Delete project</button></div>
+    <div class="prog"><div class="meter"><i id="bar"></i></div><span id="ptxt"></span></div>
+    <div class="board" id="board"></div>
+  </main>
+</div>
+<div class="shade" id="shade"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mh">
+  <h3 id="mh">Edit task</h3>
+  <label for="f-t">Title</label><input id="f-t">
+  <label for="f-d">Notes</label><textarea id="f-d"></textarea>
+  <label for="f-w">Owner</label><input id="f-w" placeholder="Who is doing this?">
+  <label for="f-due">Due date</label><input id="f-due" type="date">
+  <label for="f-p">Priority</label><select id="f-p"><option value="low">Low</option><option value="med">Medium</option><option value="high">High</option></select>
+  <label for="f-c">Status</label><select id="f-c"><option value="todo">To do</option><option value="doing">In progress</option><option value="done">Done</option></select>
+  <div class="acts"><button class="btn" id="m-save">Save task</button><button class="btn ghost" id="m-cancel">Cancel</button><span class="sp" style="flex:1"></span><button class="btn danger" id="m-del">Delete task</button></div>
+</div></div>
+<script>
+(function(){
+var COLS=[["todo","To do"],["doing","In progress"],["done","Done"]];
+var KEY=null,S=null,drag=null,editing=null,Q="";
+function uid(){return Math.random().toString(36).slice(2,9)}
+function seed(){return {active:"a",projects:[{id:"a",name:"My first project",cards:[
+{id:uid(),t:"Drag me to another column",col:"todo",p:"med"},
+{id:uid(),t:"Click my title to add notes and a due date",col:"todo",p:"low"},
+{id:uid(),t:"Set a priority on a card",col:"doing",p:"high"}]}]}}
+function load(){try{var r=localStorage.getItem(KEY)||(Object.keys(users()).length<=1?localStorage.getItem("projectboard-v1"):null);if(r){var d=JSON.parse(r);if(d&&d.projects&&d.projects.length)return d}}catch(e){}return seed()}
+function save(){if(!KEY)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function cur(){return S.projects.find(function(p){return p.id===S.active})||S.projects[0]}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function $(id){return document.getElementById(id)}
+function move(card,dir){var i=COLS.findIndex(function(c){return c[0]===card.col}),j=i+dir;if(j>=0&&j<COLS.length){card.col=COLS[j][0];save();render()}}
+function dueInfo(c){if(!c.d)return null;var dt=new Date(c.d+"T00:00:00"),t=new Date();t.setHours(0,0,0,0);
+  return {label:dt.toLocaleDateString("en",{month:"short",day:"numeric"}),over:dt<t&&c.col!=="done"}}
+function match(k){if(!Q)return true;var s=((k.t||"")+" "+(k.desc||"")+" "+(k.who||"")).toLowerCase();return s.indexOf(Q)>-1}
+function render(){
+  var p=cur();S.active=p.id;
+  var pl=$("plist");pl.innerHTML="";
+  S.projects.forEach(function(x){
+    var b=el("button","proj"+(x.id===p.id?" on":""));b.appendChild(el("span",null,x.name));
+    b.appendChild(el("small",null,String(x.cards.filter(function(c){return c.col!=="done"}).length)));
+    b.onclick=function(){S.active=x.id;save();render()};pl.appendChild(b)});
+  $("pname").textContent=p.name;
+  var done=p.cards.filter(function(c){return c.col==="done"}).length,tot=p.cards.length;
+  $("bar").style.width=(tot?done/tot*100:0)+"%";var od=p.cards.filter(function(c){var i=dueInfo(c);return i&&i.over}).length;$("ptxt").textContent=done+" of "+tot+" done"+(od?" \u2022 "+od+" overdue":"");
+  var bd=$("board");bd.innerHTML="";
+  COLS.forEach(function(c){
+    var col=el("div","col");var cards=p.cards.filter(function(k){return k.col===c[0]&&match(k)});
+    var h=el("h3",null,c[1]);h.appendChild(el("span",null,String(cards.length)));col.appendChild(h);
+    col.ondragover=function(e){e.preventDefault();col.classList.add("over")};
+    col.ondragleave=function(){col.classList.remove("over")};
+    col.ondrop=function(e){e.preventDefault();col.classList.remove("over");if(drag){drag.col=c[0];drag=null;save();render()}};
+    if(!cards.length)col.appendChild(el("div","empty",Q?"No matching tasks.":"No tasks here yet."));
+    cards.forEach(function(k){
+      var d=el("div","card p-"+k.p);d.draggable=true;
+      d.ondragstart=function(){drag=k;d.classList.add("dragging")};
+      d.ondragend=function(){d.classList.remove("dragging")};
+      var t=el("p","t",k.t);t.title="Click to edit";t.onclick=function(){openEdit(k)};d.appendChild(t);
+      if(k.desc)d.appendChild(el("p","ds",k.desc.length>90?k.desc.slice(0,90)+"\u2026":k.desc));
+      var di=dueInfo(k),m=el("div","meta");
+      if(di){m.appendChild(el("span","due"+(di.over?" over":""),(di.over?"Overdue \u2022 ":"Due ")+di.label))}
+      if(k.who){var a=el("span","av",k.who[0].toUpperCase());a.title=k.who;m.appendChild(a)}
+      if(m.childNodes.length)d.appendChild(m);
+      var r=el("div","row");r.appendChild(el("span","sp"));
+      var l=el("button","ic","\u2190");l.title="Move left";l.setAttribute("aria-label","Move left");l.onclick=function(){move(k,-1)};
+      var rt=el("button","ic","\u2192");rt.title="Move right";rt.setAttribute("aria-label","Move right");rt.onclick=function(){move(k,1)};
+      var e=el("button","ic","\u270e");e.title="Edit task";e.setAttribute("aria-label","Edit task");e.onclick=function(){openEdit(k)};
+      r.appendChild(l);r.appendChild(rt);r.appendChild(e);d.appendChild(r);col.appendChild(d)});
+    var a=el("div","add");var inp=document.createElement("input");inp.placeholder="Add a task";inp.setAttribute("aria-label","Add a task to "+c[1]);
+    var btn=el("button","btn","Add");
+    function add(){var v=inp.value.trim();if(!v)return;p.cards.push({id:uid(),t:v,col:c[0],p:"low"});save();render()}
+    btn.onclick=add;inp.onkeydown=function(e){if(e.key==="Enter")add()};
+    a.appendChild(inp);a.appendChild(btn);col.appendChild(a);bd.appendChild(col)});
+}
+function openEdit(k){editing=k;$("f-t").value=k.t||"";$("f-d").value=k.desc||"";$("f-w").value=k.who||"";$("f-due").value=k.d||"";$("f-p").value=k.p||"low";$("f-c").value=k.col;$("shade").classList.add("on");$("f-t").focus()}
+function closeEdit(){editing=null;$("shade").classList.remove("on")}
+$("m-cancel").onclick=closeEdit;
+$("shade").onclick=function(e){if(e.target===$("shade"))closeEdit()};
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&editing)closeEdit()});
+$("m-save").onclick=function(){var v=$("f-t").value.trim();if(!v){$("f-t").focus();return}
+  editing.t=v;editing.desc=$("f-d").value.trim();editing.who=$("f-w").value.trim();editing.d=$("f-due").value;editing.p=$("f-p").value;editing.col=$("f-c").value;closeEdit();save();render()};
+$("m-del").onclick=function(){var b=this;if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Click again to delete";setTimeout(function(){b.dataset.sure="";b.textContent="Delete task"},2500);return}
+  b.dataset.sure="";b.textContent="Delete task";var k=editing,p=cur();p.cards=p.cards.filter(function(z){return z!==k});closeEdit();save();render()};
+$("q").oninput=function(){Q=this.value.trim().toLowerCase();render()};
+$("npb").onclick=addProject;
+$("np").onkeydown=function(e){if(e.key==="Enter")addProject()};
+function addProject(){var i=$("np"),v=i.value.trim();if(!v)return;var id=uid();S.projects.push({id:id,name:v,cards:[]});S.active=id;i.value="";save();render()}
+$("delp").onclick=function(){
+  var b=this;if(S.projects.length<2){b.textContent="Keep at least one project";setTimeout(function(){b.textContent="Delete project"},1800);return}
+  if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Click again to delete";setTimeout(function(){b.dataset.sure="";b.textContent="Delete project"},2500);return}
+  b.dataset.sure="";b.textContent="Delete project";
+  var id=cur().id;S.projects=S.projects.filter(function(x){return x.id!==id});S.active=S.projects[0].id;save();render()};
+var AK="pb-users",SK="pb-session",mode="login";
+function users(){try{return JSON.parse(localStorage.getItem(AK))||{}}catch(e){return {}}}
+function putUsers(u){try{localStorage.setItem(AK,JSON.stringify(u))}catch(e){}}
+function hash(pw,salt){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(salt+pw)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ("0"+x.toString(16)).slice(-2)}).join("")})}
+function setMode(m){mode=m;$("m-login").className=m==="login"?"on":"";$("m-signup").className=m==="signup"?"on":"";$("nm").style.display=m==="signup"?"block":"none";$("a-go").textContent=m==="signup"?"Create account":"Log in";$("a-pw").autocomplete=m==="signup"?"new-password":"current-password";$("a-err").textContent=""}
+function err(t){$("a-err").textContent=t}
+function start(email){var u=users()[email];KEY="pb-data:"+email;try{localStorage.setItem(SK,email)}catch(e){}S=load();$("who").textContent=u?u.name:email;$("auth").classList.add("gone");$("app").classList.remove("gone");$("a-pw").value="";render()}
+function go(){
+ if(!window.crypto||!crypto.subtle){err("This browser cannot create accounts here.");return}
+ var em=$("a-email").value.trim().toLowerCase(),pw=$("a-pw").value,nm=$("a-name").value.trim(),us=users();
+ if(!/^\S+@\S+\.\S+$/.test(em)){err("Enter a valid email address.");return}
+ if(mode==="signup"){
+  if(!nm){err("Enter your name.");return}
+  if(pw.length<8){err("Use at least 8 characters for the password.");return}
+  if(us[em]){err("An account with this email already exists. Log in instead.");return}
+  var salt=uid()+uid();hash(pw,salt).then(function(h){us[em]={name:nm,salt:salt,h:h};putUsers(us);start(em)});
+ }else{
+  var u=us[em];if(!u){err("Email or password is wrong.");return}
+  hash(pw,u.salt).then(function(h){if(h!==u.h){err("Email or password is wrong.");return}start(em)});
+ }}
+$("m-login").onclick=function(){setMode("login")};$("m-signup").onclick=function(){setMode("signup")};
+$("a-go").onclick=go;["a-name","a-email","a-pw"].forEach(function(i){$(i).onkeydown=function(e){if(e.key==="Enter")go()}});
+$("out").onclick=function(){try{localStorage.removeItem(SK)}catch(e){}KEY=null;S=null;Q="";$("q").value="";$("app").classList.add("gone");$("auth").classList.remove("gone");setMode("login")};
+setMode("login");
+var sess=null;try{sess=localStorage.getItem(SK)}catch(e){}
+if(sess&&users()[sess])start(sess);
+})();
+</script>
+</body>
+</html>
